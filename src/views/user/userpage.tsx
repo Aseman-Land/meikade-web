@@ -29,13 +29,83 @@ import { MkContentServices } from '../../services/content';
 import { MkListServices } from '../../services/list';
 import { MkUserServices } from '../../services/user';
 import * as UserGlobal from "../../services/user-global";
-import { darkMode, globalBorderRadiusValue, theme } from '../../utils/theme';
+import { darkMode, globalBorderRadius, globalBorderRadiusValue, theme } from '../../utils/theme';
 import { sleep } from '../../utils/tools';
 import AddBookDialog from '../book/addbookdialog';
 import AddListDialog from '../lists/addlistdialog';
 import MyAchievementsDialog from '../profile/myachievementsdialog';
 import FollowList from './followlist';
 import { DefaultSignInDialog } from './signin';
+import { FaalDialog } from '../explore/explore';
+
+
+const MainMenuItem = (props: { title: string, image: string, action: (() => Promise<void>) | string }) => {
+
+    const [isLoading, setIsLoading] = React.useState<boolean>(false);
+    const loadingRef = React.useRef<boolean>(false);
+
+    const buttonClick = async () => {
+        if (typeof (props.action) == 'string')
+            return;
+        if (loadingRef.current)
+            return;
+
+        setIsLoading(true);
+        loadingRef.current = true;
+        try {
+            // await sleep(500);
+            await props.action();
+        } catch { }
+        loadingRef.current = false;
+        setIsLoading(false);
+    }
+
+    const style = {
+        background: `url(${props.image})`,
+        height: '100px',
+        width: '100%',
+        maxWidth: '200px',
+        maxHeight: '80px',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+        borderRadius: globalBorderRadius,
+    };
+
+    const inner = <Box
+        sx={{
+            width: '100%',
+            height: '100%',
+            maxWidth: '200px',
+            maxHeight: '80px',
+            background: 'rgba(0,0,0,0.4)',
+            borderRadius: globalBorderRadius,
+            alignItems: 'center',
+            justifyContent: 'center',
+            display: 'flex',
+        }}
+    >
+        {isLoading && <CircularProgress sx={{ alignSelf: 'center', color: '#fff' }} id="busy" />}
+        {!isLoading && <Typography sx={{ color: '#fff', fontSize: '16px', whiteSpace: "pre-line", textAlign: 'center' }}>{props.title}</Typography>}
+    </Box>;
+
+    if (typeof (props.action) == 'string') {
+        return <ButtonBase
+            sx={style}
+            component={RouterLink}
+            to={props.action}
+        >
+            {inner}
+        </ButtonBase>
+    } else {
+        return <ButtonBase
+            sx={style}
+            onClick={buttonClick}
+        >
+            {inner}
+        </ButtonBase>
+    }
+}
 
 export type UserPageCustomListrops = {
     title: string,
@@ -187,6 +257,7 @@ export const UserPageBase = React.forwardRef<UserPageBaseRef, UserPageBaseProps>
     const loadingContentRef = React.useRef<boolean>(false);
     const [hasMore, setHasMore] = React.useState<boolean>(false);
     const [sectionItems, setSectionItems] = React.useState<Array<SectionItemData>>([]);
+    const [faalSelectorDialog, setFaalSelectorDialog] = React.useState<boolean>(false);
 
     const limit: number = 20;
 
@@ -202,6 +273,25 @@ export const UserPageBase = React.forwardRef<UserPageBaseRef, UserPageBaseProps>
 
     const more = () => {
         reloadContents(contents.length);
+    }
+
+    const openFaalDialog = async () => {
+        setFaalSelectorDialog(true);
+    }
+
+    const doFaal = async () => {
+        const result = await MkContentServices.random({ author_id: null, book_id: 24 });
+        if (result.status && result.result)
+            navigate(`/content/${result.result.id}`)
+    }
+
+    const doRandom = async () => {
+        if (!user)
+            return;
+
+        const result = await MkContentServices.random({ author_id: user.id.toString(), book_id: null });
+        if (result.status && result.result)
+            navigate(`/content/${result.result.id}`)
     }
 
     const reloadData = async (loading: boolean) => {
@@ -660,6 +750,21 @@ export const UserPageBase = React.forwardRef<UserPageBaseRef, UserPageBaseProps>
                         </Swiper>
                     </Box>
                 </>}
+                {user && <>
+                    <Typography sx={{
+                        fontSize: '16px',
+                        fontWeight: '800',
+                        marginTop: '10px',
+                        marginBottom: '10px'
+                    }}
+                    >
+                        {t('user.operations')}
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'row', gap: '10px' }}>
+                        {user.id == 2 && <MainMenuItem title={t('explore.faal')} image='/assets/images/faal.jpg' action={openFaalDialog} />}
+                        <MainMenuItem title={t('explore.random')} image='/assets/images/random.jpg' action={doRandom} />
+                    </Box>
+                </>}
                 {(user.books.length > 0 || editable) && <>
                     <Box
                         sx={{
@@ -904,6 +1009,14 @@ export const UserPageBase = React.forwardRef<UserPageBaseRef, UserPageBaseProps>
                 user={followersDialog}
                 reloadMethod={MkUserServices.followersOfUser}
             />
+        </MeikadeDrawer>
+
+        <MeikadeDrawer
+            open={faalSelectorDialog}
+            onClose={() => setFaalSelectorDialog(false)}
+            anchor="bottom"
+        >
+            <FaalDialog />
         </MeikadeDrawer>
 
         <MyAchievementsDialog

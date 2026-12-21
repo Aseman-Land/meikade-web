@@ -1,4 +1,4 @@
-import { Box, ButtonBase, CircularProgress, Container, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, CircularProgress, Container, Typography } from '@mui/material';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
@@ -14,9 +14,51 @@ import { MkExploreRow } from '../../models/explore';
 import { MkFullUser } from '../../models/user';
 import { MkContentServices } from '../../services/content';
 import { MkExploreServices } from '../../services/explore';
-import { globalBorderRadius } from '../../utils/theme';
+import { darkMode, globalBorderRadius } from '../../utils/theme';
 import { sleep } from '../../utils/tools';
 import { DefaultSignInDialog } from '../user/signin';
+import MeikadeDrawer from '../../components/meikadedrawer';
+import { HafezBookEdge } from '../../components/faalselector';
+
+export const FaalDialog = () => {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+
+    const faalTotalPage: number = 495;
+    const faalOffset: number = 2130;
+
+    return <Box
+        sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '30px 0px 0px 0px',
+            gap: '20px',
+        }}
+    >
+        <HafezBookEdge
+            totalPages={faalTotalPage}
+            description={t('explore.faal-description')!}
+            paperText={t('explore.faal-number')!}
+            paperColor={darkMode ? '#666' : '#f7f1e3'}
+            onPageSelect={(page: number) => {
+                navigate(`/content/${faalOffset + page - 1}`);
+            }}
+        />
+        <Button
+            fullWidth
+            variant='outlined'
+            disableElevation
+            onClick={() => {
+                const page = Math.floor(Math.random() * faalTotalPage) + 1;
+                navigate(`/content/${faalOffset + page - 1}`);
+            }}
+        >
+            {t('explore.auto-select-faal')}
+        </Button>
+    </Box>;
+}
 
 const MainMenuItem = (props: { title: string, image: string, action: (() => Promise<void>) | string }) => {
 
@@ -86,9 +128,13 @@ const ExplorePage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
 
+    const [faalSelectorDialog, setFaalSelectorDialog] = React.useState<boolean>(false);
     const [exploreRows, setExploreRows] = React.useState<Array<MkExploreRow>>([]);
     const [isLoading, setIsLoading] = React.useState<boolean>(false);
     const loadingRef = React.useRef<boolean>(false);
+
+    const faalTotalPage: number = 495;
+    const faalOffset: number = 2130;
 
     const reload = async () => {
         if (loadingRef.current) return;
@@ -107,6 +153,10 @@ const ExplorePage = () => {
         }
         setIsLoading(false);
         loadingRef.current = false;
+    }
+
+    const openFaalDialog = async () => {
+        setFaalSelectorDialog(true);
     }
 
     const doFaal = async () => {
@@ -155,7 +205,7 @@ const ExplorePage = () => {
                             {row.main_menu && <Box sx={{ display: 'flex', flexDirection: 'row', gap: '10px' }}>
                                 <MainMenuItem title={t('explore.poets')} image='/assets/images/poets.jpg' action='/treasure' />
                                 <MainMenuItem title={t('explore.random')} image='/assets/images/random.jpg' action={doRandom} />
-                                <MainMenuItem title={t('explore.faal')} image='/assets/images/faal.jpg' action={doFaal} />
+                                <MainMenuItem title={t('explore.faal')} image='/assets/images/faal.jpg' action={openFaalDialog} />
                             </Box>}
                             {row.books && (
                                 <Box
@@ -227,6 +277,13 @@ const ExplorePage = () => {
             </>}
         </Box>
         <DefaultSignInDialog autoMode />
+        <MeikadeDrawer
+            open={faalSelectorDialog}
+            onClose={() => setFaalSelectorDialog(false)}
+            anchor="bottom"
+        >
+            <FaalDialog />
+        </MeikadeDrawer>
     </Container>
 }
 

@@ -1,4 +1,4 @@
-import { ChevronLeft, VisibilityOffOutlined } from '@mui/icons-material';
+import { ArrowBack, ChevronLeft, VisibilityOffOutlined } from '@mui/icons-material';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { alpha, Box, BoxProps, Button, ButtonBase, Typography } from '@mui/material';
 import * as React from 'react';
@@ -268,6 +268,36 @@ const SimplePoemCard = (props: SimplePoemCardProps) => {
                 />
             </ButtonBase>}
         </SimplePoemCardCore>
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'row',
+                margin: '-10px 0px -20px 0px',
+                justifyContent: 'space-between',
+            }}
+        >
+            <Box />
+            <Button
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    gap: '4px',
+                }}
+            >
+                <Typography
+                    sx={{
+                        fontSize: '12px',
+                    }}
+                >
+                    {t('poem.read-more')}
+                </Typography>
+                <ArrowBack
+                    sx={{
+                        fontSize: '16px',
+                    }}
+                />
+            </Button>
+        </Box>
         <ActionCard
             contentItem={content}
             sx={{ width: '100%' }}
